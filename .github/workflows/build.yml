@@ -2,6 +2,8 @@ name: Build film recommender container
 
 on:
   push:
+    branches-ignore:
+      - main
   pull_request:
 
 permissions:
