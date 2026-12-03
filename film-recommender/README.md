@@ -17,9 +17,9 @@ Start daarna de applicatie vanuit de hoofdmap:
 docker compose up --build
 ```
 
-Open daarna **http://localhost:8000**. De interactieve API-documentatie staat op **http://localhost:8000/docs**. Stop de stack met `Ctrl+C`; verwijder de container daarna eventueel met `docker compose down`.
+Open daarna **http://localhost:1111**. De interactieve API-documentatie staat op **http://localhost:1111/docs**. Stop de stack met `Ctrl+C`; verwijder de container daarna eventueel met `docker compose down`.
 
-De optionele `.env.example` bevat alleen de hostpoort. Standaard is dat poort 8000, maar je kunt zelf een beschikbare poort kiezen. Is poort 8000 al bezet, kopieer het bestand dan naar `.env` en pas `PORT` aan naar een beschikbare poort:
+Standaard gebruikt Docker Compose hostpoort 1111 en stuurt die door naar poort 8000 in de container. Is 1111 bezet, kies dan zelf een beschikbare hostpoort. Kopieer de template naar `.env`, wijzig `PORT` naar jouw beschikbare poort en open daarna `http://localhost:<poort>`:
 
 ```powershell
 Copy-Item .env.example .env

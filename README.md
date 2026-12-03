@@ -10,13 +10,13 @@ Na het clonen van de CloudOps-repository start je de applicatie vanuit de hoofdm
 docker compose up --build
 ```
 
-Open daarna **http://localhost:8000**. De interactieve API-documentatie staat op **http://localhost:8000/docs**. Stop de stack met `Ctrl+C`; verwijder de container daarna eventueel met `docker compose down`.
+Open daarna **http://localhost:1111**. De interactieve API-documentatie staat op **http://localhost:1111/docs**. Stop de stack met `Ctrl+C`; verwijder de container daarna eventueel met `docker compose down`.
 
 ## Cloud deployment
 
 De deployment naar Azure Container Apps en de CI/CD-configuratie vind je in [`docs/deployment.md`](docs/deployment.md). Een push naar `main` bouwt de containerimage en deployt die naar Azure zodra de GitHub Actions-secrets en -variabelen zijn ingesteld.
 
-De optionele `.env.example` bevat alleen de hostpoort. Kopieer die naar `.env` als poort 8000 al bezet is en pas `PORT` aan:
+Standaard gebruikt Docker Compose hostpoort 1111 en stuurt die door naar poort 8000 in de container. Is 1111 bezet, kies dan zelf een beschikbare hostpoort. Kopieer de template naar `.env`, wijzig `PORT` naar jouw beschikbare poort en open daarna `http://localhost:<poort>`:
 
 ```powershell
 Copy-Item .env.example .env

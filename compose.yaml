@@ -3,7 +3,7 @@ services:
     build:
       context: ./film-recommender
     ports:
-      - "${PORT:-8000}:8000"
+      - "${PORT:-1111}:8000"
     healthcheck:
       test:
         - CMD
