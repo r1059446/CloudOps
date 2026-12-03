@@ -107,6 +107,36 @@ async function searchMovies(query) {
   }
 }
 
+async function loadSearchResults(query) {
+  const searchTerm = query.trim();
+  if (!searchTerm) return;
+
+  const sequence = ++collectionSequence;
+  searchSequence += 1;
+  setActiveGenre(null);
+  closeSuggestions();
+  resultsKicker.textContent = "MOVIE SEARCH";
+  resultsTitle.textContent = `Search results: ${searchTerm}`;
+  resultsDescription.textContent = "Choose a movie to discover titles with similar genres.";
+  showLoading();
+
+  try {
+    const movies = await getJson(`/movies?${new URLSearchParams({ query: searchTerm, limit: "8" })}`);
+    if (sequence !== collectionSequence) return;
+    renderResults(movies);
+    if (movies.length === 0) {
+      messagePanel.textContent = `No movies found for “${searchTerm}”. Try another title.`;
+    }
+  } catch (error) {
+    if (sequence !== collectionSequence) return;
+    movieGrid.setAttribute("aria-busy", "false");
+    movieGrid.innerHTML = "";
+    resultCount.textContent = "";
+    messagePanel.innerHTML = `${escapeHtml(error.message)}<br /><span>Check that the server is running, then refresh this page.</span>`;
+    messagePanel.hidden = false;
+  }
+}
+
 function makeMovieCard(movie, index) {
   const title = cleanTitle(movie.title);
   const genres = movie.genres.slice(0, 2).join(" · ") || "Genre unknown";
@@ -200,14 +230,15 @@ function loadGenre(genre) {
 }
 
 function loadSimilar(movie) {
+  const movieTitle = cleanTitle(movie.title || searchInput.value.trim()) || "this movie";
   setActiveGenre(null);
   closeSuggestions();
-  searchInput.value = movie.title;
+  searchInput.value = movie.title || movieTitle;
   loadCollection({
     url: `/recommendations/similar/${movie.movieId}?limit=8`,
     kicker: "BASED ON YOUR MOVIE",
-    title: `More like ${cleanTitle(movie.title)}`,
-    description: `Movies that share genres with ${cleanTitle(movie.title)}.`,
+    title: `More movies like ${movieTitle}`,
+    description: `Movies that share genres with ${movieTitle}.`,
   });
   document.querySelector("#results").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -226,7 +257,10 @@ searchInput.addEventListener("input", () => {
 searchForm.addEventListener("submit", (event) => {
   event.preventDefault();
   const query = searchInput.value.trim();
-  if (query.length >= 2) searchMovies(query);
+  if (query.length >= 2) {
+    loadSearchResults(query);
+    document.querySelector("#results").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 });
 
 suggestions.addEventListener("click", (event) => {
