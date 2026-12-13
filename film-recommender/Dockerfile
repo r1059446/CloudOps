@@ -12,6 +12,11 @@ RUN pip install --no-cache-dir -r requirements.txt \
 COPY --chown=10001:10001 app ./app
 COPY --chown=10001:10001 data ./data
 
+# Offline evaluatie (baseline vs. gepersonaliseerd) één keer tijdens de build.
+# Het dashboard leest data/evaluation.json, zodat de container in Azure dit niet
+# bij elke (koude) start opnieuw moet uitrekenen.
+RUN python -m app.evaluation --json data/evaluation.json
+
 USER 10001:10001
 
 EXPOSE 8000

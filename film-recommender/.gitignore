@@ -3,3 +3,5 @@ __pycache__/
 .pytest_cache/
 .env
 *.py[cod]
+# Gegenereerd door `python -m app.evaluation --json ...` (gebeurt tijdens docker build).
+data/evaluation.json

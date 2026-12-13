@@ -4,9 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f4f4f1" />
-    <meta name="description" content="Discover movies based on popular titles, genres, and movies you already know." />
+    <meta name="description" content="Discover movies based on popular titles, genres, and movies you already know — or get personal picks for your taste." />
     <title>CineMatch — find your next movie</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23477c53'/%3E%3C/svg%3E" />
     <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/demo-profiles.js" defer></script>
     <script src="/static/app.js" defer></script>
   </head>
   <body>
@@ -15,14 +17,17 @@
         <a class="brand" href="#top" aria-label="CineMatch home">
           <span class="brand-name">cine<span>match</span></span>
         </a>
-        <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
+        <nav class="topbar-links" aria-label="Pages">
+          <a class="docs-link" href="/dashboard">Dashboard</a>
+          <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
+        </nav>
       </header>
 
       <main>
         <section class="hero" id="top" aria-labelledby="hero-title">
           <div class="hero-copy">
             <h1 id="hero-title">In the mood<br />for a good <em>movie?</em></h1>
-            <p class="hero-description">Discover something new by genre, or start with a movie you already know.</p>
+            <p class="hero-description">Discover something new by genre, start with a movie you already know, or like a few movies and get picks made for you.</p>
 
             <form class="search-form" id="search-form" role="search">
               <div class="search-control">
@@ -49,6 +54,45 @@
           </div>
         </section>
 
+        <section class="personal" id="personal" aria-labelledby="personal-title">
+          <div class="personal-profile">
+            <p class="eyebrow section-eyebrow">MADE FOR YOU</p>
+            <h2 id="personal-title">Your taste profile</h2>
+            <p class="personal-hint" id="profile-hint">Rate movies with 👍 or 👎, or load a demo profile, to get personal picks.</p>
+            <div class="profile-chips" id="profile-chips" aria-live="polite"></div>
+            <div class="personal-actions">
+              <button class="search-button" id="picks-button" type="button">Show my picks <span aria-hidden="true">→</span></button>
+              <button class="outline-button" id="compare-button" type="button">Compare with baseline</button>
+            </div>
+            <div class="demo-profiles" aria-label="Demo profiles">
+              <span class="demo-label">Demo profiles</span>
+              <button class="demo-chip demo-clear" type="button" id="clear-profile">Clear profile</button>
+            </div>
+          </div>
+
+          <div class="agent-panel" id="agent" aria-labelledby="agent-title">
+            <div class="agent-header">
+              <h3 id="agent-title"><span aria-hidden="true">✳</span> Ask CineMatch</h3>
+              <span>Refine your picks in plain words — English or Dutch.</span>
+            </div>
+            <div class="agent-log" id="agent-log" aria-live="polite">
+              <p class="chat-message from-agent">Tell me what you're in the mood for, for example “no horror, something from the 90s”. I'll keep your earlier wishes until you type “reset”.</p>
+            </div>
+            <div class="agent-filters" id="agent-filters" aria-label="Active wishes"></div>
+            <form class="agent-form" id="agent-form">
+              <input id="agent-input" type="text" maxlength="300" autocomplete="off" placeholder="e.g. more like The Matrix, but newer" aria-label="Tell CineMatch what you want" />
+              <button class="search-button" type="submit">Refine <span aria-hidden="true">→</span></button>
+            </form>
+            <div class="agent-examples" aria-label="Example wishes">
+              <button class="example-chip" type="button" data-example="No horror, something from the 90s">No horror, from the 90s</button>
+              <button class="example-chip" type="button" data-example="More like The Matrix, but newer">More like The Matrix, but newer</button>
+              <button class="example-chip" type="button" data-example="Hidden gems with a high rating">Hidden gems, high rating</button>
+              <button class="example-chip" type="button" data-example="Iets grappigs zonder romantiek">Iets grappigs zonder romantiek</button>
+              <button class="example-chip" type="button" data-example="reset">reset</button>
+            </div>
+          </div>
+        </section>
+
         <section class="results-section" id="results" aria-labelledby="results-title">
           <div class="results-heading">
             <div>
@@ -60,13 +104,14 @@
           </div>
 
           <div class="movie-grid" id="movie-grid" aria-live="polite" aria-busy="false"></div>
+          <div class="compare-view" id="compare-view" aria-live="polite" hidden></div>
           <div class="message-panel" id="message-panel" role="status" hidden></div>
         </section>
 
         <section class="how-it-works" aria-label="About CineMatch">
           <div class="how-icon" aria-hidden="true">✳</div>
-          <div><strong>How CineMatch works.</strong><span> Movies are ranked by genre, average rating, and number of ratings.</span></div>
-          <span class="method-label">GENRE-BASED PICKS <i></i></span>
+          <div><strong>How CineMatch works.</strong><span> Popular and genre picks are ranked by average rating and number of ratings — the same for everyone. Personal picks use item-based collaborative filtering on 100,836 MovieLens ratings: two movies are similar when the same people rate them highly. The assistant turns your wishes into filters on top of that ranking. <a class="inline-link" href="/dashboard">See how much better personal picks score →</a></span></div>
+          <span class="method-label">ITEM-BASED COLLABORATIVE FILTERING <i></i></span>
         </section>
       </main>
 

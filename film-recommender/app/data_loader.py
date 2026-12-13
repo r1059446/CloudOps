@@ -1,15 +1,25 @@
 ﻿from pathlib import Path
 import pandas as pd
 
-DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "movies.csv"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_PATH = DATA_DIR / "movies.csv"
 
 
-def load_movies() -> pd.DataFrame:
-    """Laad films en voeg gemiddelde score en aantal beoordelingen toe."""
+def load_ratings() -> pd.DataFrame:
+    """Laad alle individuele beoordelingen: één rij per (gebruiker, film, score)."""
+    return pd.read_csv(DATA_DIR / "ratings.csv", usecols=["userId", "movieId", "rating"])
+
+
+def load_movies(ratings: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Laad films en voeg gemiddelde score en aantal beoordelingen toe.
+
+    `ratings` is optioneel: de evaluatie geeft hier enkel de trainingsratings mee,
+    zodat de baseline niet stiekem de testdata gebruikt.
+    """
     df = pd.read_csv(DATA_PATH)
 
-    ratings_path = DATA_PATH.with_name("ratings.csv")
-    ratings = pd.read_csv(ratings_path, usecols=["movieId", "rating"])
+    if ratings is None:
+        ratings = load_ratings()
     summary = (
         ratings.groupby("movieId")["rating"]
         .agg(rating="mean", votes="count")
@@ -19,7 +29,7 @@ def load_movies() -> pd.DataFrame:
 
     # genres is bv. "Animation|Comedy" -> lijst
     df["genres"] = df["genres"].fillna("").apply(
-        lambda g: [x.strip() for x in g.split("|") if x.strip()]
+        lambda g: [x.strip() for x in g.split("|") if x.strip() and x.strip() != "(no genres listed)"]
     )
 
     # Haal het jaartal uit titels zoals "Toy Story (1995)".

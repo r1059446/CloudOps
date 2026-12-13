@@ -5,3 +5,5 @@ __pycache__/
 .pytest_cache/
 tests/
 *.py[cod]
+# Wordt in de image zelf opnieuw berekend (zie Dockerfile); nooit een lokale, mogelijk verouderde kopie meenemen.
+data/evaluation.json

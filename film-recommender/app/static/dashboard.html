@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f4f4f1" />
+    <meta name="description" content="CineMatch dashboard: how personal picks compare with the baseline, measured offline and checked live." />
+    <title>CineMatch — dashboard</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='8' fill='%23477c53'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script src="/static/demo-profiles.js" defer></script>
+    <script src="/static/dashboard.js" defer></script>
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="CineMatch home">
+          <span class="brand-name">cine<span>match</span></span>
+        </a>
+        <nav class="topbar-links" aria-label="Pages">
+          <a class="docs-link" href="/"><span aria-hidden="true">←</span> Back to the app</a>
+          <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">API docs <span aria-hidden="true">↗</span></a>
+        </nav>
+      </header>
+
+      <main>
+        <section class="dash-intro" aria-labelledby="dash-title">
+          <p class="eyebrow">DASHBOARD</p>
+          <h1 id="dash-title">Baseline vs. <em>personalised</em></h1>
+          <p class="hero-description">How much better are personal picks than the list everyone gets? Measured offline on the MovieLens ratings, and checked live on this server.</p>
+        </section>
+
+        <section class="kpi-row" id="kpis" aria-label="Key numbers" aria-busy="true">
+          <p class="dash-loading">Loading the numbers…</p>
+        </section>
+
+        <section class="dash-section" aria-labelledby="eval-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow section-eyebrow">OFFLINE EVALUATION</p>
+              <h2 id="eval-title">Personal picks find more of the movies people liked</h2>
+              <p class="results-description" id="eval-setup">Every user's ratings are split: the recommenders learn from 80% and are scored on the hidden 20%.</p>
+            </div>
+            <button class="outline-button" id="view-toggle" type="button" aria-pressed="false" aria-controls="metric-grid eval-table">Table view</button>
+          </div>
+          <div class="chart-legend">
+            <span><i class="swatch is-personal" aria-hidden="true"></i>Personalised (item-based CF)</span>
+            <span><i class="swatch" aria-hidden="true"></i>Same list for everyone (baseline, most rated)</span>
+          </div>
+          <div class="metric-grid" id="metric-grid" aria-live="polite"></div>
+          <div class="table-wrap" id="eval-table" hidden></div>
+          <div class="chart-tooltip" id="chart-tooltip" role="tooltip" hidden></div>
+        </section>
+
+        <section class="dash-section" aria-labelledby="live-title">
+          <p class="eyebrow section-eyebrow">LIVE FROM THE API</p>
+          <h2 id="live-title">One list for everyone, or one per profile</h2>
+          <p class="results-description">Each demo profile is sent to <code>POST /recommendations/compare</code> right now. The baseline is one ranking for everyone; the personal top 8 changes with the profile.</p>
+          <div class="table-wrap live-table" id="live-table" aria-live="polite" aria-busy="true">
+            <p class="dash-loading">Asking the recommender…</p>
+          </div>
+        </section>
+
+        <section class="how-it-works" aria-label="How these numbers are made">
+          <div class="how-icon" aria-hidden="true">✳</div>
+          <div><strong>How these numbers are made.</strong><span> The offline evaluation (<code>python -m app.evaluation</code>) runs once during <code>docker build</code>; the image ships the result, so the container in Azure never has to recompute it. The live table calls the same API as the app. Method and choices: <code>docs/personalisatie.md</code>.</span></div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
