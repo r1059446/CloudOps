@@ -1,5 +1,7 @@
 ﻿# CloudOps — CineMatch
 
+**Live:** https://cinematch.livelybush-6be725f8.italynorth.azurecontainerapps.io ([dashboard](https://cinematch.livelybush-6be725f8.italynorth.azurecontainerapps.io/dashboard)). Na een stille periode kan de eerste keer laden 10 seconden of langer duren, omdat de app dan opnieuw opstart.
+
 ## Start de volledige stack
 
 Vereisten: Git en Docker Desktop (met Docker Compose).
@@ -47,22 +49,23 @@ De volledige, interactieve beschrijving staat op `/docs`.
 
 ## Opbouw
 
-- `app/main.py` bevat de FastAPI-endpoints en serveert de webinterface.
-- `app/data_loader.py` laadt de MovieLens-CSV-bestanden uit `data/`.
-- `app/recommender.py` bevat de baseline-logica voor populaire, genre- en vergelijkbare films.
-- `app/personalized.py` bevat de gepersonaliseerde recommender (item-based collaborative filtering).
-- `app/evaluation.py` vergelijkt baseline en personalisatie offline.
-- `app/static/` bevat de webinterface en het dashboard (HTML, CSS, JavaScript, zonder externe bibliotheken). Het smaakprofiel van een bezoeker blijft in de browser (`localStorage`). `demo-profiles.js` bevat de demoprofielen voor beide pagina's.
-- `Dockerfile` bouwt de applicatie als een niet-root container. De CSV-data wordt in de image opgenomen, zodat er geen aparte database of downloadstap nodig is. Tijdens de build draait `python -m app.evaluation --json data/evaluation.json`; het dashboard leest dat bestand, zodat de container de evaluatie niet zelf hoeft uit te rekenen.
-- `../compose.yaml` start de volledige lokale stack met één service en controleert de `/health`-endpoint.
-- `../.github/workflows/build.yml` draait de tests en bouwt de Docker-image op feature branches en pull requests.
-- `../.github/workflows/deploy.yml` draait bij een push naar `main` de tests, bouwt en publiceert de image naar GHCR en deployt die naar Azure Container Apps.
+- `film-recommender/app/main.py` bevat de FastAPI-endpoints en serveert de webinterface.
+- `film-recommender/app/data_loader.py` laadt de MovieLens-CSV-bestanden uit `data/`.
+- `film-recommender/app/recommender.py` bevat de baseline-logica voor populaire, genre- en vergelijkbare films.
+- `film-recommender/app/personalized.py` bevat de gepersonaliseerde recommender (item-based collaborative filtering).
+- `film-recommender/app/evaluation.py` vergelijkt baseline en personalisatie offline.
+- `film-recommender/app/static/` bevat de webinterface en het dashboard (HTML, CSS, JavaScript, zonder externe bibliotheken). Het smaakprofiel van een bezoeker blijft in de browser (`localStorage`). `demo-profiles.js` bevat de demoprofielen voor beide pagina's.
+- `film-recommender/Dockerfile` bouwt de applicatie als een niet-root container. De CSV-data wordt in de image opgenomen, zodat er geen aparte database of downloadstap nodig is. Tijdens de build draait `python -m app.evaluation --json data/evaluation.json`; het dashboard leest dat bestand, zodat de container de evaluatie niet zelf hoeft uit te rekenen.
+- `compose.yaml` start de volledige lokale stack met één service en controleert de `/health`-endpoint.
+- `.github/workflows/build.yml` draait de tests en bouwt de Docker-image op feature branches en pull requests.
+- `.github/workflows/deploy.yml` draait bij een push naar `main` de tests, bouwt en publiceert de image naar GHCR en deployt die naar Azure Container Apps.
 
 ## Lokaal ontwikkelen en testen
 
-Vanuit de map `film-recommender` (Python 3.12). Maak de virtuele omgeving bij voorkeur buiten een OneDrive-map, want synchronisatie kan bestanden in `.venv` beschadigen.
+Vanuit de hoofdmap (Python 3.12). Maak de virtuele omgeving bij voorkeur buiten een OneDrive-map, want synchronisatie kan bestanden in `.venv` beschadigen.
 
 ```powershell
+cd film-recommender
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
@@ -73,4 +76,4 @@ uvicorn app.main:app --reload            # http://localhost:8000 en /dashboard
 
 Zonder Docker bestaat `data/evaluation.json` niet; het dashboard rekent de evaluatie dan één keer uit bij de eerste aanvraag (±10 s), daarna is ze in het geheugen bewaard.
 
-Zie [`../docs/personalisatie.md`](../docs/personalisatie.md) voor de uitleg van personalisatie en evaluatie, en [`../docs/deployment.md`](../docs/deployment.md) voor de Azure-inrichting, CI/CD en kostenbeheersing.
+Zie [`docs/personalisatie.md`](docs/personalisatie.md) voor de uitleg van personalisatie en evaluatie, en [`docs/deployment.md`](docs/deployment.md) voor de Azure-inrichting, CI/CD en kostenbeheersing. Het portfolio/logboek staat in [`docs/Logboek_CloudOps.docx`](docs/Logboek_CloudOps.docx).
