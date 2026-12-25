@@ -5,9 +5,9 @@ Dit document legt uit hoe CineMatch persoonlijke aanbevelingen maakt en hoe we a
 | Criterium milestone 4 | Waar zie je het? |
 | --- | --- |
 | Aanbevelingen zijn aantoonbaar gepersonaliseerd | `POST /recommendations/personalized`, `GET /users/{id}/recommendations`, sectie *Your taste profile* in de webinterface, tests in `tests/test_api.py` |
-| Agent verfijnt aanbevelingen op basis van input | Zat in milestone 4 (commit `24f65fc`), op 25/12/2026 uit de app verwijderd, zie het [logboek](Logboek%20Cloud%26Ops.docx). Wat blijft: elke 👍/👎 herberekent de persoonlijke lijst meteen. |
+| Agent verfijnt aanbevelingen op basis van input | Zat in milestone 4 (commit `24f65fc`), op 25/12/2026 uit de app verwijderd, zie het [logboek](Logboek_CloudOps.docx). Wat blijft: elke 👍/👎 herberekent de persoonlijke lijst meteen. |
 | Verschil baseline vs. gepersonaliseerd | knop *Compare with baseline*, `POST /recommendations/compare`, offline evaluatie hieronder (`python -m app.evaluation`), dashboard op `/dashboard` |
-| Portfolio grotendeels bijgewerkt | [logboek](Logboek%20Cloud%26Ops.docx) |
+| Portfolio grotendeels bijgewerkt | [logboek](Logboek_CloudOps.docx) |
 | Optioneel: dashboard | `/dashboard` (link rechtsboven in de app), `GET /stats`, zie [sectie 3](#3-dashboard-optioneel) |
 
 ## Waar wordt welke data verwerkt?
