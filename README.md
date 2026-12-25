@@ -1,5 +1,7 @@
 # CloudOps — CineMatch
 
+**Live:** https://cinematch.livelybush-6be725f8.italynorth.azurecontainerapps.io ([dashboard](https://cinematch.livelybush-6be725f8.italynorth.azurecontainerapps.io/dashboard)). Na een stille periode kan de eerste keer laden 10 seconden of langer duren, omdat de app dan opnieuw opstart.
+
 ## Start de volledige stack
 
 Vereisten: Git en Docker Desktop (met Docker Compose).
@@ -24,14 +26,13 @@ Copy-Item .env.example .env
 
 `.env` wordt door Git genegeerd. De huidige applicatie heeft geen API-sleutels of andere secrets nodig. Zet secrets voor toekomstige integraties uitsluitend in een lokale `.env` of in secrets van de CI/CD-omgeving; commit ze nooit.
 
-## Personalisatie en AI-agent
+## Personalisatie
 
 - **Persoonlijke aanbevelingen**: geef films een 👍 of 👎 (of kies een demoprofiel) en klik *Show my picks*. CineMatch gebruikt item-based collaborative filtering op de MovieLens-ratings en toont bij elke film waarom ("Because you liked …").
 - **Baseline vs. gepersonaliseerd**: *Compare with baseline* zet de lijst die iedereen ziet naast jouw persoonlijke lijst.
-- **AI-agent**: typ in *Ask CineMatch* bijvoorbeeld "no horror, something from the 90s" of "iets zoals Toy Story maar nieuwer". De regelgebaseerde agent zet je tekst om in filters, onthoudt je wensen en legt uit wat hij deed.
 - **Dashboard** (**http://localhost:1111/dashboard**, link rechtsboven): de offline evaluatie van baseline vs. gepersonaliseerd als grafiek en tabel, kerncijfers over de data en het model, en een live vergelijking per demoprofiel.
 
-Uitleg van het algoritme, de agentregels, het dashboard en de evaluatie (personalisatie haalt een 6× hogere precision@10 dan de baseline) staat in [`docs/personalisatie.md`](docs/personalisatie.md). Het portfolio/logboek staat in [`docs/portfolio.md`](docs/portfolio.md).
+Uitleg van het algoritme, het dashboard en de evaluatie (personalisatie haalt een 6× hogere precision@10 dan de baseline) staat in [`docs/personalisatie.md`](docs/personalisatie.md). Het portfolio/logboek staat in [`docs/Logboek Cloud&Ops.docx`](docs/Logboek%20Cloud%26Ops.docx).
 
 ## Opbouw
 
@@ -39,7 +40,6 @@ Uitleg van het algoritme, de agentregels, het dashboard en de evaluatie (persona
 - `film-recommender/app/data_loader.py` laadt de MovieLens-CSV-bestanden uit `data/`.
 - `film-recommender/app/recommender.py` bevat de baseline-logica voor populaire, genre- en vergelijkbare films.
 - `film-recommender/app/personalized.py` bevat de gepersonaliseerde recommender (item-based collaborative filtering).
-- `film-recommender/app/agent.py` bevat de regelgebaseerde agent die aanbevelingen verfijnt op basis van tekst.
 - `film-recommender/app/evaluation.py` vergelijkt baseline en personalisatie offline (`python -m app.evaluation`).
 - `film-recommender/app/static/` bevat de webinterface en het dashboard (`dashboard.html`, `dashboard.js`); `demo-profiles.js` deelt de demoprofielen tussen beide.
 - `film-recommender/Dockerfile` bouwt de applicatie als een niet-root container. De CSV-data wordt in de image opgenomen, zodat er geen aparte database of downloadstap nodig is. Tijdens de build draait ook de offline evaluatie; het resultaat (`data/evaluation.json`) zit in de image en voedt het dashboard.

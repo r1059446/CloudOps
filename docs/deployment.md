@@ -17,11 +17,11 @@ CineMatch draait als container in Azure Container Apps. De Azure-resource is aan
 | Schaalbereik | 0-1 replica's |
 | Ingress | Publiek HTTPS, doorgestuurd naar containerpoort 8000 |
 
-De publieke URL staat in Azure Portal bij het overzicht van de Container App. De container bevat de MovieLens-data; de app gebruikt geen aparte database.
+De publieke URL is https://cinematch.livelybush-6be725f8.italynorth.azurecontainerapps.io (ook te vinden in Azure Portal, bij het overzicht van de Container App). De container bevat de MovieLens-data; de app gebruikt geen aparte database.
 
 ## CI/CD met GitHub Actions
 
-Een push naar `main` start `.github/workflows/deploy.yml`. Eerst draait de job `test` de pytest-suite (recommenders, agent en API op de echte data, plus een kwaliteitspoort: de personalisatie moet in de offline evaluatie beter scoren dan beide baselines); faalt een test, dan wordt er niets gedeployd. Daarna bouwt de workflow de Docker-image vanuit `film-recommender`. Tijdens die build draait ook de offline evaluatie (`python -m app.evaluation --json data/evaluation.json`), zodat het dashboard de cijfers uit de image leest. De workflow publiceert de image naar GitHub Container Registry (GHCR) met de commit-SHA als tag en werkt daarna de Container App bij naar die specifieke image-tag. Azure maakt hiervoor een nieuwe revision. Een push naar een andere branch of een pull request bouwt de image ter controle via `.github/workflows/build.yml`, zonder deze te publiceren.
+Een push naar `main` start `.github/workflows/deploy.yml`. Eerst draait de job `test` de pytest-suite (recommenders en API op de echte data, plus een kwaliteitspoort: de personalisatie moet in de offline evaluatie beter scoren dan beide baselines); faalt een test, dan wordt er niets gedeployd. Daarna bouwt de workflow de Docker-image vanuit `film-recommender`. Tijdens die build draait ook de offline evaluatie (`python -m app.evaluation --json data/evaluation.json`), zodat het dashboard de cijfers uit de image leest. De workflow publiceert de image naar GitHub Container Registry (GHCR) met de commit-SHA als tag en werkt daarna de Container App bij naar die specifieke image-tag. Azure maakt hiervoor een nieuwe revision. Een push naar een andere branch of een pull request bouwt de image ter controle via `.github/workflows/build.yml`, zonder deze te publiceren.
 
 De GHCR-image `ghcr.io/r1059446/cinematch` is publiek, zodat Azure de container kan ophalen. De werkende deployment bevestigt dat de Container App de image kan ophalen.
 
@@ -55,7 +55,7 @@ De Container App luistert intern op poort 8000. Azure ontvangt HTTPS-verkeer op 
 Lokaal gemeten met dezelfde limieten als in Azure (`docker run --cpus 0.25 --memory 512m`):
 
 - Geheugen: ±113 MiB van de 512 MiB, inclusief de film × film-gelijkenismatrix (±20 MB).
-- Het model bouwen duurt ±1,8 s, de titelindex van de agent ±0,6 s. Beide gebeuren bij het opstarten van de container (FastAPI-lifespan in `main.py`), vóór de eerste aanvraag wordt beantwoord. Daarna duurt een aanvraag 15–30 ms. Zo bouwen gelijktijdige aanvragen, zoals de zes die het dashboard tegelijk stuurt, nooit elk hun eigen model. (Zonder CPU-limiet duurt een volledige start lokaal ±3 s, Python en data inladen inbegrepen.)
+- Het model bouwen duurt ±1,8 s. Dat gebeurt bij het opstarten van de container (FastAPI-lifespan in `main.py`), vóór de eerste aanvraag wordt beantwoord. De volledige koude start duurt met deze limieten 8 à 13 s, vooral door het laden van Python en de bibliotheken (pandas, numpy, FastAPI). Daarna duurt een aanvraag 15–30 ms. Zo bouwen gelijktijdige aanvragen, zoals de zes die het dashboard tegelijk stuurt, nooit elk hun eigen model. (Zonder CPU-limiet duurt een volledige start lokaal ±3 s, Python en data inladen inbegrepen.)
 - Er is dus geen grotere CPU- of geheugenconfiguratie nodig. De kosten blijven dezelfde als bij de baseline.
 - Het dashboard (`/dashboard`) kost in Azure geen extra rekentijd voor de evaluatie: die zit als `data/evaluation.json` in de image (berekend tijdens de build in GitHub Actions). `GET /stats` leest enkel dat bestand.
 

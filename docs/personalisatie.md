@@ -1,14 +1,14 @@
-# Milestone 4 — Personalisatie & AI-agent
+# Milestone 4 — Personalisatie
 
-Dit document legt uit hoe CineMatch persoonlijke aanbevelingen maakt, hoe de agent ze verfijnt, en hoe we aantonen dat dit beter werkt dan de baseline.
+Dit document legt uit hoe CineMatch persoonlijke aanbevelingen maakt en hoe we aantonen dat dit beter werkt dan de baseline.
 
 | Criterium milestone 4 | Waar zie je het? |
 | --- | --- |
 | Aanbevelingen zijn aantoonbaar gepersonaliseerd | `POST /recommendations/personalized`, `GET /users/{id}/recommendations`, sectie *Your taste profile* in de webinterface, tests in `tests/test_api.py` |
-| Agent verfijnt aanbevelingen op basis van input | `POST /agent/refine`, paneel *Ask CineMatch* in de webinterface, tests in `tests/test_agent.py` |
+| Agent verfijnt aanbevelingen op basis van input | Zat in milestone 4 (commit `24f65fc`), op 25/12/2026 uit de app verwijderd, zie het [logboek](Logboek%20Cloud%26Ops.docx). Wat blijft: elke 👍/👎 herberekent de persoonlijke lijst meteen. |
 | Verschil baseline vs. gepersonaliseerd | knop *Compare with baseline*, `POST /recommendations/compare`, offline evaluatie hieronder (`python -m app.evaluation`), dashboard op `/dashboard` |
-| Portfolio grotendeels bijgewerkt | [`portfolio.md`](portfolio.md) |
-| Optioneel: dashboard | `/dashboard` (link rechtsboven in de app), `GET /stats`, zie [sectie 4](#4-dashboard-optioneel) |
+| Portfolio grotendeels bijgewerkt | [logboek](Logboek%20Cloud%26Ops.docx) |
+| Optioneel: dashboard | `/dashboard` (link rechtsboven in de app), `GET /stats`, zie [sectie 3](#3-dashboard-optioneel) |
 
 ## Waar wordt welke data verwerkt?
 
@@ -20,13 +20,10 @@ data/ratings.csv (100.836 ratings van 610 gebruikers)
         └─► personalized.ItemBasedRecommender
                1x bij het opstarten: film × film-gelijkenismatrix (2.269 × 2.269, ±20 MB)
                per aanvraag: profiel × gelijkenissen → score per film
-                        │
-                        └─► agent.RefinementAgent: filtert en verklaart op basis van tekst
 ```
 
 - Alle data zit in de container image (`data/*.csv`); er is geen database.
 - Het profiel van een bezoeker (duimpjes) staat **in de browser** (`localStorage`) en wordt bij elke aanvraag meegestuurd. De server bewaart niets per bezoeker. Dat past bij Azure Container Apps met 0–1 replica's: na het afschalen gaat er geen gebruikersdata verloren, want die stond nooit op de server.
-- De wensen die de agent onthoudt (`preferences`) gaan op dezelfde manier heen en terug.
 
 ## 1. Personalisatie: item-based collaborative filtering
 
@@ -63,41 +60,7 @@ Adjusted cosine is het klassieke leerboekvoorbeeld, maar is gemaakt om een *rati
 
 Ook de drempel voor het aantal ratings werd getest: 5, 10 en 20 ratings gaven bijna dezelfde precision (0,179–0,183); 10 is een goed evenwicht tussen kwaliteit en het aantal films dat kan worden aanbevolen.
 
-## 2. De AI-agent: regelgebaseerd verfijnen
-
-Code: [`film-recommender/app/agent.py`](../film-recommender/app/agent.py)
-
-De agent neemt bij elk bericht dezelfde stappen:
-
-1. **Waarnemen** — bericht + profiel + wensen uit vorige berichten.
-2. **Interpreteren** — vaste regels (trefwoorden en reguliere expressies, Nederlands en Engels) zetten tekst om in wensen.
-3. **Handelen** — de persoonlijke ranglijst filteren op de wensen; te weinig resultaten → aanvullen.
-4. **Uitleggen** — antwoorden wat hij begreep en wat hij deed.
-
-| Soort wens | Voorbeelden | Effect |
-| --- | --- | --- |
-| Genre | "comedy", "iets grappigs", "spannend", "kids", "romcom" | film moet minstens één van de gevraagde genres hebben |
-| Ontkenning | "no horror", "geen drama", "zonder romantiek", "less violent", "ik heb een hekel aan horror", "anything but horror" | genres **na** het ontkenningswoord worden uitgesloten |
-| Afkeer achteraan | "horror is niet mijn ding", "horror vind ik niet leuk", "horror isn't for me" | eerst herschreven tot "geen horror" |
-| Periode | "90s", "jaren 80", "nineties", "after 2005", "voor 1990", "between 1990 and 2000", "newer than 2000" | jaartalfilter |
-| Nieuw / oud | "recent", "nieuwer", "classics", "ouder", "niet te oud" | vanaf 2010 / tot 1979 / vanaf 1980 |
-| Kwaliteit | "top rated", "goed beoordeeld", "at least 3.5 stars" | minimale gemiddelde score |
-| Bekendheid | "hidden gems", "onbekende", "popular", "niet bekend" | minder / meer dan 50 ratings |
-| Referentiefilm | "more like The Matrix", "iets zoals Toy Story" | film wordt extra profielfilm (+1) |
-| Reset | "reset", "begin opnieuw" | alle wensen wissen |
-
-Belangrijke details die je kan tonen:
-
-- **De ontkenning geldt enkel voor de woorden erna**: "iets grappigs zonder horror" = wel komedie, geen horror. Uitzondering zijn vaste zinnen met de afkeer achteraan ("horror is niet mijn ding"): die worden eerst herschreven tot "geen horror".
-- **Een jaartal wint van een vaag woord** in dezelfde deelzin: "newer than 2000" = vanaf 2000 (niet vanaf 2010), "90s classics" = 1990–1999.
-- **Deelzinnen** worden gesplitst op leestekens en "en/maar/and/but": "geen drama maar wel actie" geeft twee aparte wensen.
-- **Wensen stapelen** over berichten heen ("no horror" → "from the 90s" → beide actief) tot "reset".
-- **Titels**: MovieLens schrijft "Matrix, The (1999)"; de agent normaliseert dat naar "the matrix" en probeert steeds kortere stukken tekst ("the matrix but newer" → "the matrix"). Bij gelijke titels wint de film met de meeste ratings.
-- **Te weinig resultaten**: eerst aanvullen met populaire films die wél aan de wensen voldoen; daarna eventueel films die enkel de *zachte* wensen (score, bekendheid) missen. Genres en jaartallen worden nooit stilzwijgend genegeerd. De agent zegt telkens wat hij deed.
-
-**Waarom geen taalmodel (LLM)?** Bewuste keuze: geen API-sleutel (dus geen extra secret in Azure), geen kosten per vraag op het studentenbudget, altijd beschikbaar tijdens de demo, en elk antwoord is te verklaren door één regel in `agent.py`. Beperking: de agent begrijpt enkel woorden en zinsbouw die in de regels staan. Acteurs of regisseurs kent hij niet: bij "comedy zonder Adam Sandler" houdt hij de wens die hij wél herkent (comedy) en negeert hij de rest. Herkent hij niets ("iets om bij te huilen"), dan zegt hij "I couldn't find a clear wish" in plaats van te gokken. Een gemiste zinsbouw oplossen is één regel of woord extra in `agent.py`, met een test erbij (zo kwamen "horror is niet mijn ding" en "nieuwer" erbij). De interpretatie zit in één functie (`interpret`), dus een LLM zou later enkel die stap kunnen vervangen.
-
-## 3. Verschil baseline vs. gepersonaliseerd
+## 2. Verschil baseline vs. gepersonaliseerd
 
 ### Offline evaluatie (kwantitatief)
 
@@ -127,9 +90,8 @@ Hoe lees je dit?
 2. Klik bij *Demo profiles* op **Sci-fi** → persoonlijke picks: *The Empire Strikes Back*, *Aliens*, *The Terminator*… met "Because you liked …".
 3. Klik **Compare with baseline** → links de baseline, rechts de persoonlijke lijst; bovenaan hoeveel films beide lijsten delen (bij de demoprofielen 0 of 1 op 8).
 4. Klik **Family & animation** en vergelijk opnieuw: de rechterkolom verandert volledig (*Shrek*, *The Incredibles*, *Aladdin*…), de linkerkolom niet.
-5. Typ in *Ask CineMatch*: `no horror, something from the 90s`, dan `geen actie`, dan `reset`. De filters verschijnen als labels en blijven actief tot reset.
-6. Geef een film in de resultaten een 👎: de lijst wordt meteen opnieuw berekend zonder gelijkaardige films.
-7. Klik rechtsboven op **Dashboard**: de evaluatie hieronder als grafiek, en een live tabel die voor elk demoprofiel toont hoeveel van de persoonlijke top 8 ook in de baseline staat (0 of 1 op 8).
+5. Geef een film in de resultaten een 👎: de lijst wordt meteen opnieuw berekend zonder gelijkaardige films.
+6. Klik rechtsboven op **Dashboard**: de evaluatie hieronder als grafiek, en een live tabel die voor elk demoprofiel toont hoeveel van de persoonlijke top 8 ook in de baseline staat (0 of 1 op 8).
 
 ### Via de API (`/docs`)
 
@@ -139,9 +101,8 @@ Hoe lees je dit?
 | `GET /users/1/recommendations` en `GET /users/2/recommendations` | twee verschillende lijsten voor twee echte MovieLens-gebruikers |
 | `GET /users/1` | favoriete genres en hoogst beoordeelde films van gebruiker 1, om de aanbevelingen te verklaren |
 | `POST /recommendations/compare` met `{"liked": [2571, 260, 1214]}` | baseline en persoonlijke lijst naast elkaar + `overlap` |
-| `POST /agent/refine` met `{"message": "geen horror, jaren 90", "liked": [1]}` | antwoord, actieve filters en verfijnde lijst |
 
-## 4. Dashboard (optioneel)
+## 3. Dashboard (optioneel)
 
 Code: [`film-recommender/app/static/dashboard.html`](../film-recommender/app/static/dashboard.html), [`dashboard.js`](../film-recommender/app/static/dashboard.js), endpoint `GET /stats` in [`main.py`](../film-recommender/app/main.py).
 
@@ -176,10 +137,9 @@ Ontwerpkeuzes:
 
 ## Tests
 
-`python -m pytest -q` in `film-recommender/` (62 tests, ±10 s). Ze draaien ook in GitHub Actions vóór elke build en vóór elke deploy naar Azure.
+`python -m pytest -q` in `film-recommender/` (24 tests, ±10 s). Ze draaien ook in GitHub Actions vóór elke build en vóór elke deploy naar Azure.
 
 - `tests/test_personalized.py` — CF op een mini-dataset met twee "smaakgroepen".
-- `tests/test_agent.py` — elke interpretatieregel apart, plus het volledige agentgedrag (aanvullen, niets gevonden, lege profielen).
 - `tests/test_evaluation.py` — de metrieken op een met de hand uitgerekend voorbeeld, en de 80/20-splitsing per gebruiker.
-- `tests/test_api.py` — de endpoints op de echte data: verschillende profielen geven verschillende lijsten, filters worden gerespecteerd, `/stats` en `/dashboard` werken, en het bewaarde evaluatiebestand wordt gelezen in plaats van herberekend.
+- `tests/test_api.py` — de endpoints op de echte data: verschillende profielen geven verschillende lijsten, een leeg profiel valt terug op de baseline, `/stats` en `/dashboard` werken, en het bewaarde evaluatiebestand wordt gelezen in plaats van herberekend.
 - **Kwaliteitspoort**: `test_offline_evaluation_shows_personalisation_beats_both_baselines` draait de volledige evaluatie en faalt als de personalisatie op één van de vijf metrieken niet beter scoort dan beide baselines. Een wijziging die de aanbevelingen slechter maakt, komt dus nooit tot in Azure.

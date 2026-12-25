@@ -80,8 +80,8 @@ h2 { margin: 0; font-size: 26px; }
 .search-button:disabled, .outline-button:disabled { opacity: 0.45; cursor: not-allowed; }
 .search-button:disabled:hover { background: #477c53; }
 
-/* ---------- Personal profile + agent ---------- */
-.personal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; padding: 32px 0; border-bottom: 1px solid #d9dbd5; }
+/* ---------- Personal profile ---------- */
+.personal { padding: 32px 0; border-bottom: 1px solid #d9dbd5; }
 .personal-hint { margin: 8px 0 14px; color: #62665f; font-size: 13px; line-height: 1.5; }
 .profile-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .profile-chips:empty { display: none; }
@@ -96,23 +96,6 @@ h2 { margin: 0; font-size: 26px; }
 .demo-chip { padding: 6px 10px; border: 1px dashed #b9bdb3; border-radius: 16px; background: transparent; color: #41443e; font-size: 12px; cursor: pointer; }
 .demo-chip:hover { border-color: #477c53; color: #477c53; }
 .demo-clear { color: #8a8d86; }
-
-.agent-panel { display: flex; flex-direction: column; gap: 10px; padding: 16px; border: 1px solid #d9dbd5; border-radius: 4px; background: white; }
-.agent-header h3 { margin: 0 0 3px; font-size: 16px; }
-.agent-header h3 span { color: #477c53; }
-.agent-header > span { color: #777b73; font-size: 12px; }
-.agent-log { display: flex; flex-direction: column; gap: 8px; max-height: 230px; overflow-y: auto; }
-.chat-message { max-width: 88%; margin: 0; padding: 9px 12px; border-radius: 10px; font-size: 13px; line-height: 1.5; }
-.chat-message.from-agent { align-self: flex-start; background: #f0f4ef; color: #294931; }
-.chat-message.from-user { align-self: flex-end; background: #477c53; color: white; }
-.agent-filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.agent-filters:empty { display: none; }
-.filter-chip { padding: 4px 9px; border-radius: 12px; background: #e6eee4; color: #294931; font-size: 11px; font-weight: bold; }
-.agent-form { display: flex; gap: 8px; padding: 5px; border: 1px solid #c9ccc4; border-radius: 4px; }
-.agent-form input { flex: 1; min-width: 0; height: 36px; padding: 0 6px; border: 0; background: white; }
-.agent-examples { display: flex; flex-wrap: wrap; gap: 6px; }
-.example-chip { padding: 5px 9px; border: 1px solid #e0e2dc; border-radius: 14px; background: #fafaf8; color: #62665f; font-size: 11px; cursor: pointer; }
-.example-chip:hover { border-color: #477c53; color: #477c53; }
 
 /* ---------- Card additions ---------- */
 .movie-reason { margin: 8px 0 0; color: #477c53; font-size: 11px; line-height: 1.4; }
@@ -202,7 +185,7 @@ code { padding: 1px 4px; border-radius: 3px; background: #e6eee4; color: #294931
 
 @media (max-width: 760px) {
   .movie-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .personal, .compare-columns { grid-template-columns: 1fr; }
+  .compare-columns { grid-template-columns: 1fr; }
   .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpi.is-hero { grid-column: 1 / -1; grid-row: auto; }
   .dash-section .section-heading { flex-direction: column; align-items: flex-start; }

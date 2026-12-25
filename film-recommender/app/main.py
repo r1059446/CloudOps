@@ -6,14 +6,11 @@ from pathlib import Path
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.agent import RefinementAgent
 from app.data_loader import DATA_DIR, load_movies, load_ratings
 from app.evaluation import evaluate
 from app.personalized import ItemBasedRecommender
 from app.recommender import BaselineRecommender
 from app.schemas import (
-    AgentRequest,
-    AgentResponse,
     CompareResponse,
     DatasetStats,
     ModelStats,
@@ -27,12 +24,12 @@ from app.schemas import (
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Bij het opstarten één keer data, model en agent klaarzetten, vóór de eerste aanvraag.
+    """Bij het opstarten één keer data en model klaarzetten, vóór de eerste aanvraag.
 
     Zonder deze stap bouwt elke gelijktijdige eerste aanvraag (het dashboard stuurt er
     zes tegelijk) haar eigen model: op 0,25 vCPU in Azure is dat meerdere keren trager.
     """
-    get_agent()
+    get_personalizer()
     yield
 
 
@@ -40,8 +37,8 @@ app = FastAPI(
     title="CineMatch",
     version="2.0.0",
     description=(
-        "Discover movies by genre, ratings, and popularity (baseline), get personal picks "
-        "from item-based collaborative filtering, and refine them with the CineMatch agent."
+        "Discover movies by genre, ratings, and popularity (baseline), or get personal picks "
+        "from item-based collaborative filtering."
     ),
     lifespan=lifespan,
 )
@@ -49,6 +46,18 @@ app = FastAPI(
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 EVALUATION_FILE = DATA_DIR / "evaluation.json"  # gemaakt tijdens `docker build`
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+
+@app.middleware("http")
+async def check_for_newer_version(request, call_next):
+    """Laat de browser bij elk bezoek navragen of een bestand nog actueel is.
+
+    Zonder deze header kan hij app.js dagenlang bewaren en combineert hij na een deploy de
+    nieuwe HTML met het oude script. Een ongewijzigd bestand kost enkel een korte 304.
+    """
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @app.get("/", include_in_schema=False)
@@ -77,11 +86,6 @@ def get_recommender() -> BaselineRecommender:
 def get_personalizer() -> ItemBasedRecommender:
     """Build the item-item similarity matrix once (the 'training' step)."""
     return ItemBasedRecommender(get_ratings(), get_recommender().movies)
-
-
-@lru_cache
-def get_agent() -> RefinementAgent:
-    return RefinementAgent(get_personalizer(), get_recommender())
 
 
 @lru_cache
@@ -267,27 +271,4 @@ def stats():
             similarity_mb=round(personal.similarity.nbytes / 1e6, 1),
         ),
         evaluation=get_evaluation(),
-    )
-
-
-# ---------- Agent ----------
-@app.post("/agent/refine", response_model=AgentResponse)
-def refine(request: AgentRequest):
-    """Refine recommendations with a message such as 'no horror, something from the 90s'.
-
-    The browser sends the profile and the wishes from earlier messages
-    (`preferences`) along each time; the reply contains the updated wishes.
-    """
-    answer = get_agent().respond(
-        request.message, request.liked, request.disliked, request.preferences, request.limit
-    )
-    results = [_to_movie(row) for row in answer.results.itertuples()]
-    return AgentResponse(
-        reply=answer.reply,
-        understood=answer.understood,
-        active_filters=answer.active_filters,
-        preferences=answer.preferences,
-        strategy=answer.strategy,
-        count=len(results),
-        results=results,
     )

@@ -16,11 +16,6 @@ const picksButton = document.querySelector("#picks-button");
 const compareButton = document.querySelector("#compare-button");
 const clearProfileButton = document.querySelector("#clear-profile");
 const demoProfiles = document.querySelector(".demo-profiles");
-const agentForm = document.querySelector("#agent-form");
-const agentInput = document.querySelector("#agent-input");
-const agentLog = document.querySelector("#agent-log");
-const agentFilters = document.querySelector("#agent-filters");
-const agentExamples = document.querySelector(".agent-examples");
 
 const PROFILE_KEY = "cinematch-profile";
 // DEMO_PROFILES staat in demo-profiles.js (ook gebruikt door het dashboard).
@@ -32,8 +27,6 @@ let collectionSequence = 0;
 let searchTimer;
 let currentView = "popular";
 let profile = loadProfile();
-let agentPreferences = {};
-let lastAgentMessage = null;
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({
@@ -150,7 +143,6 @@ function updateFeedbackButtons() {
 function refreshPersonalView() {
   if (currentView === "personal") loadPersonal();
   else if (currentView === "compare") loadCompare();
-  else if (currentView === "agent" && lastAgentMessage) askAgent(lastAgentMessage, { silent: true });
 }
 
 // ---------- Genres and search ----------
@@ -289,7 +281,7 @@ function renderResults(movies) {
 }
 
 /** Show a heading, load data, and render it, ignoring answers that arrive after a newer request. */
-async function runView({ view, kicker, title, description, load, render, onError }) {
+async function runView({ view, kicker, title, description, load, render }) {
   const sequence = ++collectionSequence;
   currentView = view;
   resultsKicker.textContent = kicker;
@@ -304,7 +296,6 @@ async function runView({ view, kicker, title, description, load, render, onError
   } catch (error) {
     if (sequence !== collectionSequence) return;
     showError(error);
-    if (onError) onError(error);
   }
 }
 
@@ -438,44 +429,6 @@ function loadCompare() {
   });
 }
 
-// ---------- Agent ----------
-function appendChat(from, text) {
-  const message = document.createElement("p");
-  message.className = `chat-message from-${from}`;
-  message.textContent = text;
-  agentLog.append(message);
-  while (agentLog.children.length > 7) agentLog.firstElementChild.remove();
-  agentLog.scrollTop = agentLog.scrollHeight;
-}
-
-function renderFilters(labels) {
-  agentFilters.innerHTML = labels.map((label) => `<span class="filter-chip">${escapeHtml(label)}</span>`).join("");
-}
-
-function askAgent(message, { silent = false } = {}) {
-  if (!silent) appendChat("user", message);
-  lastAgentMessage = message;
-  setActiveGenre(null);
-  return runView({
-    view: "agent",
-    kicker: "REFINED BY CINEMATCH",
-    title: "Picks for your wishes",
-    description: "Thinking…",
-    load: () => postJson("/agent/refine", { message, ...profileIds(), preferences: agentPreferences, limit: 8 }),
-    render: (body) => {
-      agentPreferences = body.preferences;
-      if (!silent) appendChat("agent", body.reply);
-      renderFilters(body.active_filters);
-      resultsDescription.textContent = body.active_filters.length
-        ? `Your wishes: ${body.active_filters.join(" · ")}.`
-        : "No wishes yet — ranked for your profile only.";
-      renderResults(body.results || []);
-      if (body.results.length === 0) messagePanel.textContent = "No movies match all of these wishes. Remove one, or type “reset”.";
-    },
-    onError: (error) => appendChat("agent", `Sorry, that didn't work: ${error.message}`),
-  });
-}
-
 function scrollToResults() {
   document.querySelector("#results").scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -554,7 +507,6 @@ clearProfileButton.addEventListener("click", () => {
   profile = { liked: [], disliked: [] };
   saveProfile();
   if (currentView === "personal" || currentView === "compare") loadPopular();
-  else refreshPersonalView();
 });
 
 picksButton.addEventListener("click", () => {
@@ -565,19 +517,6 @@ picksButton.addEventListener("click", () => {
 compareButton.addEventListener("click", () => {
   loadCompare();
   scrollToResults();
-});
-
-agentForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const message = agentInput.value.trim();
-  if (!message) return;
-  agentInput.value = "";
-  askAgent(message);
-});
-
-agentExamples.addEventListener("click", (event) => {
-  const example = event.target.closest("[data-example]");
-  if (example) askAgent(example.dataset.example);
 });
 
 document.addEventListener("click", (event) => {

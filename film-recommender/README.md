@@ -40,7 +40,6 @@ De volledige, interactieve beschrijving staat op `/docs`.
 | `POST /recommendations/compare` | vergelijking | baseline en persoonlijke picks naast elkaar, met `overlap` |
 | `GET /users/{user_id}` | gepersonaliseerd | profiel van een MovieLens-gebruiker (favoriete genres, topfilms) |
 | `GET /users/{user_id}/recommendations` | gepersonaliseerd | persoonlijke picks voor een MovieLens-gebruiker |
-| `POST /agent/refine` | agent | verfijnt aanbevelingen met een bericht, bv. `{"message": "geen horror, jaren 90", "liked": [1]}` |
 | `GET /stats` | dashboard | kerncijfers over data en model + resultaat van de offline evaluatie |
 | `GET /dashboard` | dashboard | de dashboardpagina (baseline vs. gepersonaliseerd in cijfers) |
 | `GET /movies?query=` | zoeken | films zoeken op titel |
@@ -52,7 +51,6 @@ De volledige, interactieve beschrijving staat op `/docs`.
 - `app/data_loader.py` laadt de MovieLens-CSV-bestanden uit `data/`.
 - `app/recommender.py` bevat de baseline-logica voor populaire, genre- en vergelijkbare films.
 - `app/personalized.py` bevat de gepersonaliseerde recommender (item-based collaborative filtering).
-- `app/agent.py` bevat de regelgebaseerde agent die aanbevelingen verfijnt op basis van tekst.
 - `app/evaluation.py` vergelijkt baseline en personalisatie offline.
 - `app/static/` bevat de webinterface en het dashboard (HTML, CSS, JavaScript, zonder externe bibliotheken). Het smaakprofiel van een bezoeker blijft in de browser (`localStorage`). `demo-profiles.js` bevat de demoprofielen voor beide pagina's.
 - `Dockerfile` bouwt de applicatie als een niet-root container. De CSV-data wordt in de image opgenomen, zodat er geen aparte database of downloadstap nodig is. Tijdens de build draait `python -m app.evaluation --json data/evaluation.json`; het dashboard leest dat bestand, zodat de container de evaluatie niet zelf hoeft uit te rekenen.
@@ -68,11 +66,11 @@ Vanuit de map `film-recommender` (Python 3.12). Maak de virtuele omgeving bij vo
 python -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest -q                      # 62 tests (±10 s)
+python -m pytest -q                      # 24 tests (±10 s)
 python -m app.evaluation                 # baseline vs. gepersonaliseerd (±10 s)
 uvicorn app.main:app --reload            # http://localhost:8000 en /dashboard
 ```
 
 Zonder Docker bestaat `data/evaluation.json` niet; het dashboard rekent de evaluatie dan één keer uit bij de eerste aanvraag (±10 s), daarna is ze in het geheugen bewaard.
 
-Zie [`../docs/personalisatie.md`](../docs/personalisatie.md) voor de uitleg van personalisatie, agent en evaluatie, en [`../docs/deployment.md`](../docs/deployment.md) voor de Azure-inrichting, CI/CD en kostenbeheersing.
+Zie [`../docs/personalisatie.md`](../docs/personalisatie.md) voor de uitleg van personalisatie en evaluatie, en [`../docs/deployment.md`](../docs/deployment.md) voor de Azure-inrichting, CI/CD en kostenbeheersing.

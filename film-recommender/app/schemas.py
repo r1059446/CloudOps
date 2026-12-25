@@ -1,6 +1,4 @@
-﻿from typing import Literal
-
-from pydantic import BaseModel, Field
+﻿from pydantic import BaseModel, Field
 
 
 class MovieOut(BaseModel):
@@ -39,33 +37,6 @@ class UserProfileOut(BaseModel):
     average_rating: float
     favourite_genres: list[str]
     top_movies: list[MovieOut]
-
-
-class Preferences(BaseModel):
-    """Wensen die de agent uit eerdere berichten onthoudt."""
-    include_genres: list[str] = Field(default_factory=list, max_length=20)
-    exclude_genres: list[str] = Field(default_factory=list, max_length=20)
-    year_min: int | None = Field(None, ge=1800, le=2100)
-    year_max: int | None = Field(None, ge=1800, le=2100)
-    min_rating: float | None = Field(None, ge=0, le=5)
-    popularity: Literal["popular", "hidden"] | None = None
-    reference_movies: list[int] = Field(default_factory=list, max_length=10)
-
-
-class AgentRequest(ProfileIn):
-    message: str = Field(min_length=1, max_length=300)
-    preferences: Preferences = Field(default_factory=Preferences)
-    limit: int = Field(8, ge=1, le=50)
-
-
-class AgentResponse(BaseModel):
-    reply: str
-    understood: list[str]
-    active_filters: list[str]
-    preferences: Preferences
-    strategy: str
-    count: int
-    results: list[MovieOut]
 
 
 # ---------- Dashboard ----------

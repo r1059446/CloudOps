@@ -20,6 +20,12 @@ def test_health():
     assert client.get("/health").json() == {"status": "ok"}
 
 
+def test_browsers_always_check_for_a_newer_version():
+    """Anders combineert een browser na een deploy de nieuwe HTML met een oud, bewaard app.js: geen films."""
+    for path in ("/", "/dashboard", "/static/app.js", "/static/styles.css"):
+        assert client.get(path).headers.get("cache-control") == "no-cache", path
+
+
 def test_model_is_built_once_at_startup_not_per_request(monkeypatch):
     """Op een koude container stuurt het dashboard 6 aanvragen tegelijk; die mogen niet elk een model bouwen."""
     builds = []
@@ -31,16 +37,14 @@ def test_model_is_built_once_at_startup_not_per_request(monkeypatch):
 
     monkeypatch.setattr(main, "ItemBasedRecommender", CountingRecommender)
     main.get_personalizer.cache_clear()
-    main.get_agent.cache_clear()
     try:
         with TestClient(app) as started:  # `with` voert het opstarten (lifespan) uit
             assert len(builds) == 1       # al gebouwd vóór de eerste aanvraag
             started.post("/recommendations/personalized", json={"liked": [TOY_STORY]})
-            started.post("/agent/refine", json={"message": "comedy", "liked": [TOY_STORY]})
+            started.post("/recommendations/compare", json={"liked": [TOY_STORY]})
         assert len(builds) == 1           # de aanvragen hergebruiken dat ene model
     finally:
         main.get_personalizer.cache_clear()
-        main.get_agent.cache_clear()
 
 
 def test_personalized_picks_differ_per_profile_and_explain_themselves():
@@ -75,32 +79,6 @@ def test_movielens_users_get_their_own_recommendations():
     assert profile["ratings"] > 0 and profile["favourite_genres"]
     assert client.get("/users/999999").status_code == 404
     assert client.get("/users/999999/recommendations").status_code == 404
-
-
-def test_agent_refines_with_a_message_and_remembers_wishes():
-    first = client.post("/agent/refine", json={"message": "no horror, something from the 90s", "liked": [MATRIX]})
-    assert first.status_code == 200
-    body = first.json()
-    assert body["strategy"] == "agent:personalized"
-    assert all("Horror" not in m["genres"] and 1990 <= m["year"] <= 1999 for m in body["results"])
-
-    second = client.post(
-        "/agent/refine",
-        json={"message": "geen actie", "liked": [MATRIX], "preferences": body["preferences"]},
-    ).json()
-    assert second["preferences"]["exclude_genres"] == ["Horror", "Action"]
-    assert all("Action" not in m["genres"] for m in second["results"])
-
-
-def test_agent_uses_a_reference_movie():
-    response = client.post("/agent/refine", json={"message": "more like Toy Story"})
-    assert response.json()["preferences"]["reference_movies"] == [TOY_STORY]
-    assert response.json()["strategy"] == "agent:personalized"
-    assert TOY_STORY not in ids(response)
-
-
-def test_agent_rejects_empty_messages():
-    assert client.post("/agent/refine", json={"message": ""}).status_code == 422
 
 
 def test_genres_no_longer_contain_the_no_genres_placeholder():
